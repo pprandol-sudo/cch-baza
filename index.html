@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Baza CCH">
+  <title>Wyszukiwarka Pytań CCH</title>
+  <style>
+    :root {
+      --bg: #f2f4f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --blue: #0066ff;
+      --blue-soft: #eef5ff;
+      --border: #e5e7eb;
+      --mark: #fef08a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --blue: #3b82f6;
+        --blue-soft: #172554;
+        --border: #334155;
+        --mark: #854d0e;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: max(14px, env(safe-area-inset-top)) 16px 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    h1 { font-size: 18px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .count { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .search-box { position: relative; display: flex; align-items: center; }
+    input[type="search"] {
+      width: 100%;
+      font-size: 16px;
+      padding: 12px 42px 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type="search"]:focus { border-color: var(--blue); }
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: var(--border);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .filters { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    main { padding: 14px 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .meta { font-size: 12px; font-weight: 700; color: var(--blue); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .q { font-size: 16px; font-weight: 600; line-height: 1.4; margin-bottom: 10px; }
+    .ans {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--blue-soft);
+      border: 1px solid rgba(0,102,255,0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .dot {
+      flex-shrink: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 4px solid var(--blue);
+      background: #fff;
+      margin-top: 3px;
+    }
+    .subs {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .subs li { margin-top: 4px; }
+    mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
+    .empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 15px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>
+        <span>Wyszukiwarka CCH</span>
+        <span class="count" id="count">161 pytań</span>
+      </h1>
+      <div class="search-box">
+        <input type="search" id="q" placeholder="Wpisz fragment pytania, słowo lub #numer..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button class="clear-btn" id="clear" aria-label="Wyczyść">×</button>
+      </div>
+      <div class="filters">
+        <button class="pill active" data-set="all">Wszystkie (161)</button>
+        <button class="pill" data-set="59">Zestaw 59</button>
+        <button class="pill" data-set="102">Zestaw 102</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="list"></main>
+
+  <script>
+    const DATA = [
+      // ZESTAW 59
+      [59, 1, "Kiedy i przez kogo została wynaleziona receptura Coca Coli?", "8 maja 1886 r., Atlanta Georgia, dr John Pemberton"],
+      [59, 2, "Jaka część całkowitej sprzedaży Coke jest konsumowana podczas posiłków?", "40%"],
+      [59, 3, "Jedną z wartości marki Coca Cola jest ...?", "Optymizm"],
+      [59, 4, "Dlaczego Coke & Meal jest bardzo ważne dla CCH?", "40% volumenu Coke konsumowane jest z jedzeniem"],
+      [59, 5, "Od kiedy Coca Cola nie zawiera sztucznych aromatów i konserwantów?", "1886"],
+      [59, 6, "Jaka jest główna grupa docelowa marki Fanta?", "Nastolatki w wieku 12-16 lat"],
+      [59, 7, "Który kraj ma największą konsumpcję Fanty per capita w 2019 roku?", "Irlandia Północna"],
+      [59, 8, "Którego z poniższych opakowań możemy użyć, aby aktywować strefę przykasową (incidence)?", "0,33 CAN"],
+      [59, 9, "Dlaczego Fanta jest ważną częścią kategorii SSD?", "Wszystkie odpowiedzi są prawidłowe", ["Napoje smakowe są największym czynnikiem wzrostu dla kategorii SSD", "Fanta ma największy wzrost penetracji rynku i wzrost per capita", "Napoje smakowe rekrutują do kategorii SSD ze względu na różnorodność smaków."]],
+      [59, 10, "W którym roku została wprowadzona na rynek Fanta?", "1940"],
+      [59, 11, "Dlaczego napoje SSD dla dorosłych są dla nas ważne?", "Dorośli wydają więcej pieniędzy."],
+      [59, 12, "Jaka jest prawidłowa strefa do aktywacji ekspozycji Kinley 1L?", "Strefa alkoholi"],
+      [59, 13, "Jakie są nasze ambicje dotyczące SSD dla Dorosłych?", "Potroić NSR do 2025 r."],
+      [59, 14, "W jakiej strefie mamy aktywować 4-pack puszki?", "Upscale"],
+      [59, 15, "Kim są konsumenci Kinley?", "Towarzyscy dorośli z doświadczeniem i świadomością, którzy cenią dobrą jakość"],
+      [59, 16, "Dlaczego nawodnienie jest tak ważne w naszym codziennym życiu?", "Wszystkie opcje są poprawne.", ["Woda jest niezbędnym składnikiem odżywczym dla życia, nazywana jest eliksirem młodości", "Aktywna osoba dorosła potrzebuje ok2 litrów płynów dziennie, aby pozostać nawodniona, a w ciągu całego życia wypija 75 000 l wody", "Jeśli ilość wody w organizmie człowieka spadnie tylko o 1%, człowiek odczuwa nienasycone pragnienie"]],
+      [59, 17, "Dlaczego nawodnienie jest tak ważne w naszej działalności?", "Woda jest największą kategorią NARTD o wysokim oczekiwanym wzroście."],
+      [59, 18, "Jak duża część codziennych napojów spożywanych przez ludzi jest związana z potrzebą nawodnienia?", "40%"],
+      [59, 19, "Jakie jest zapotrzebowanie ludzi na nawodnienie?", "Wszystkie opcje są poprawne", ["Podstawowe - obowiązkowe spożycie wody", "Styl życia - symbol mojego stylu życia", "Z twistem - odprężające i przyjemne odświeżenie"]],
+      [59, 20, "Jakie są kluczowe momenty picia dla nawodnienia organizmu?", "Wszystki powyższe", ["W pracy", "Rutynowe nawyki", "Aktywność fizyczna"]],
+      [59, 21, "W którym roku wynaleziono Sprite'a?", "1956"],
+      [59, 22, "W jakich strefach najczęściej aktywujemy Sprite?", "upsize, upscale"],
+      [59, 23, "Do jakiej grupy wiekowej kierujemy nasze działania?", "18-25 LAT"],
+      [59, 24, "Jaki jest cel marki?", "Promuje życie w wersji beta"],
+      [59, 25, "Jakie są najważniejsze momenty konsumpcji?", "chwile relaksu w domu , go , go , go! moments"],
+      [59, 26, "Na którym miejscu znajduje się kategoria soków w kontekście profitowości NSR/UC?", "Drugie"],
+      [59, 27, "Najistotniejsze momenty spożywania soku to:", "Śniadanie i przekąski"],
+      [59, 28, "Jaką dzielimy soki ze względu na ich zawartość/skład?", "Sok, nektar, napój niegazowany"],
+      [59, 29, "Zawartość owoców w soku to 36%. W segmentacji soków jest to...", "Nektar"],
+      [59, 30, "Niska zawartość owoców, orzeźwiający, zdatny do picia, słodki smak, przystępna cena. Dotyczy:", "Napój niegazowany"],
+      [59, 31, "Które momenty picia są najbardziej istotne dla herbaty RTD?", "W podróży, przerwa w pracy"],
+      [59, 32, "Doskonałe, smaczne receptury powstałe z połączenia...", "herbaty, ziół, soków i owoców"],
+      [59, 33, "Dlaczego ludzie najczęściej piją herbatę RTD?", "Wszystkie opcje są poprawne", ["Pobłażanie sobie", "Relaks", "Harmonia"]],
+      [59, 34, "Co nie jest zaletą FuzeTea?", "Najlepsze barwniki i wzmacniacze smaku używane w produkcji"],
+      [59, 35, "O jakiej porze najczęściej pije się herbatę RTD?", "Po południu, wczesnym wieczorem"],
+      [59, 36, "Co oznacza litera \"C\" w skrócie OBPPC?", "Channel (Kanał)"],
+      [59, 37, "Jaka jest rola \"FREQUENCY PACKS w OBPPC", "Stosujemy te opakowania, aby zachęcić obecnych regularnych nabywców naszych marek do częstszego ich kupowania."],
+      [59, 38, "Które z poniższych opakowań jest opakowaniem typu Upscale?", "4x0,33L / 6x0,33L"],
+      [59, 39, "P w modelu PITA oznacza", "liczbę wszystkich paragonów"],
+      [59, 40, "Korzyści dla klienta z wprowadzenia Entry Pack (opakowanie rekrutujące) w strategii OBPPC", "Wzrost liczby kupujących"],
+      [59, 41, "Kto zarządza sprzedażą w modelu współpracy \"DYSTRYBUTOR\"?", "CCH"],
+      [59, 42, "Jakich typów danych nie możemy wymieniać z partnerem?", "Cena sprzedaży"],
+      [59, 43, "Najważniejsze czynniki wpływające na satysfakcję z WHS, na których należy się skupić", "Polityka handlowa"],
+      [59, 44, "Które stwierdzenie NIE jest naszym celem we współpracy z hurtownikami?", "Wzmocnienie pozycji konkurencyjnej CCH wobec hurtowników"],
+      [59, 45, "Jakie są najczęstsze bariery dla kupujących w Internecie?", "Wszystkie powyższe odpowiedzi są prawdziwe", ["brak możliwości sprawdzenia jakości kupowanych produktów i dokładność zamówienia", "Doświadczenie osobiste", "Realizacja zamówień i zwroty"]],
+      [59, 46, "Co to jest eCommerce?", "Wszystkie powyższe odpowiedzi są prawdziwe", ["Strona www danego sklepu", "Aplikacja do zamawiania produktów", "Social Media sklepu"]],
+      [59, 47, "Co wspiera Custommer Portal CCHBC?", "Wszystkie odpowiedzi są prawdziwe", ["Łatwość i szybkość zamówień poprzez ulubiony koszyk", "Zaoszczędzić czas BD, który miałby poświęcić go na sprawy związane z duplikatami faktur", "Zgłaszanie awari lodówki w sklepie klienta"]],
+      [59, 48, "Na czym najchętniej koncentrują się sklepy e-commerce?", "produkt"],
+      [59, 49, "Jaka jest rola banerów na stronach e-commerce?", "Pokazanie produktów promowanych"],
+      [59, 50, "Jaki popularny koktail przygotujesz wykorzystując Gin Buldog?", "Negroni"],
+      [59, 51, "Barcelló .......... to owoc perfekcyjnego blendu najlepszych dominikańskich rumów, cierpliwie starzonych w beczkach po Bourbonie, nawet do sześciu lat.", "GRAN AÑEJO"],
+      [59, 52, "Jaką zawartość % alkoholu mają warianty Finlandia Botanical?", "30%"],
+      [59, 53, "Czym charakteryzuje się GLENDALOUGH SINGLE CASK BURGUNDY CASK FINISH?", "Dojrzewa przez trzy lata i jeden dzień w beczkach z amerykańskiego dębu po Bourbonie."],
+      [59, 54, "W jaki sposób mogą być spożywane napoje Three Cents?", "Wszystkie powyższe są poprawne", ["Bez dodatków", "Jako mieszanki do long drinków", "Jako mieszanki do koktajli"]],
+      [59, 55, "Co charakteryzuje piwo ALE?", "Wszystkie odpowiedzi są prawidłowe", ["Krótsza produkcja ok 2-3 tygodnie", "Wyższa temperatura przy fermentacji ok 20 stopni", "Dobrze zmodyfikowany słód o bogatym smaku, silnie aromatyzowany chmiel"]],
+      [59, 56, "Które z poniższych par to LAGERY z portfolio Coca-Cola?", "Corona i Stella Artois"],
+      [59, 57, "Trendy konsumenckie, które piwa rosna najszybciej?", "Piwa bezalkoholowe"],
+      [59, 58, "Kukurydza, Słód jęczmienny, Chmiel, Ryż, Drożdże - to składniki jakiego piwa?", "Corona"],
+      [59, 59, "Które piwo powinno być srewowane w szkle przypominającym kielich mszalny?", "Leffe"],
+
+      // ZESTAW 102
+      [102, 1, "Główna lodówka powinna być umiejscowiona w następującym miejscu:", "Wszystko wymienione powyżej", ["W obszarze o dużym natężeniu ruchu", "Po prawej stronie", "Na początku sklepu"]],
+      [102, 2, "Jakich czynności oczekuje się od klienta podczas instalacji lodówki?", "Utrzymuj chłodziarkę pełną i zgodną ze standardami handlowymi"],
+      [102, 3, "Finalizując umowę na montaż lodówki, musimy uzgodnić z klientem następujące kwestie:", "Wszystkie z powyższych.", ["Kiedy I kto podpisze umowę?", "Kiedy dostarczymy lodówkę?", "Jakie zamówienie wygenerujemy i kiedy je dostarczymy?"]],
+      [102, 4, "Jakie są kluczowe korzyści z nowej lodówki dla klienta i CCH?", "Dodatkowy zysk"],
+      [102, 5, "Która z poniższych opcji nie jest korzystna dla naszych klientów przy wdrażaniu standardów merchandisingowych urządzeń chłodniczych?", "Zwiększa koszty utrzymania lodówki"],
+      [102, 6, "Które z poniższych stwierdzeń dotyczących ziaren kawy Arabica i Robusta nie jest poprawne?", "Robusta ma słodszy, łagodniejszy smak w porównaniu do Arabiki."],
+      [102, 7, "W której z poniższych kategorii cenowych znajdują się nasze dwie marki kawy (Vergnano i COSTA)?", "Vergnano - Premium; COSTA - Mass premium"],
+      [102, 8, "Jaki wpływ na jakość kawy ma ustawienie młynka zbyt drobno do przygotowania espresso?", "Czas ekstrakcji będzie zbyt długi, co doprowadzi do gorzkiego i przypalonego smaku"],
+      [102, 9, "Co wpływa na smak kawy?", "Wszystkie powyższe", ["Pochodzenie i rodzaj ziaren kawy", "Profil palenia (jasny, średni, ciemny)", "Wielkość mielenia i metoda parzenia"]],
+      [102, 10, "Który z poniższych czynników nie jest niezbędny do przygotowania wysokiej jakości espresso?", "Rodzaj filiżanki używanej do serwowania espresso"],
+      [102, 11, "Co oznacza skrót RRP", "Zalecana cena odsprzedaży"],
+      [102, 12, "Które z poniższych nie może być przedmiotem PFP?", "Zmiana nastawienia w CG z Detractor na Promotor"],
+      [102, 13, "W przypadku zalecanej ceny odsprzedaży możemy zrobić wszystko z wyjątkiem", "Wymagać od klienta przestrzegania RSP"],
+      [102, 14, "Jaka jest \"magiczna\" zasada generowania zamówień zapobiegających OOS?", "(Sprzedaż - zapas w magazynie)*1.5"],
+      [102, 15, "ROI oznacza", "Zwrot z inwestycji"],
+      [102, 16, "Czym jest ciekawość?", "Wszystkie poprzednie odpowiedzi są poprawne", ["Chęć uczenia się", "Chęć zrozumienia nowych rzeczy", "Chęć dowiedzenia się, jak to wszystko działa"]],
+      [102, 17, "Dlaczego tak ważne jest, aby utrzymać swoją ciekawość na wysokim poziomie?", "Dzięki temu możesz przedstawić klientowi najlepszą propozycję, na podstawie jego opinii/podanych informacji"],
+      [102, 18, "Dlaczego powinniśmy zadawać pytania otwarte?", "Dzięki temu możemy sprawić, że nasz partner/klient opowie o swoim biznesie"],
+      [102, 19, "Eftywne wykorzystanie pytań ...", "... Pozwala zweryfikować zrozumienie tego, co klient Ci zakomunikował"],
+      [102, 20, "W jaki sposób ciekawość pomaga zwiększyć sprzedaż?", "Wszystkie odpowiedzi są poprawne", ["Pomaga nam budować lepsze relacje", "Pomaga nam podejmować lepsze decyzje", "Pomaga nam to uzyskać szerszy obraz i podejmować lepsze decyzje"]],
+      [102, 21, "W jaki sposób kategoryzujemy respondentów według przyznanych ocen?", "Promoters, Activators, Detractors"],
+      [102, 22, "Które z poniższych nie jest funkcjonalnością Customer Gauge?", "BD może wysłać ankietę do dowolnego, wybranego przez siebie klienta."],
+      [102, 23, "Co to jest NPS?", "NPS (Net Promoter Score) - mierzy lojalność klientów wobec firmy."],
+      [102, 24, "Jak możemy opisać (główne cechy) Krytyków?", "Niezadowolony klient, który może zaszkodzić Twojemu klientowi i zahamować jego rozwój poprzez negatywną pocztę pantoflową (wynik 0-6)"],
+      [102, 25, "Które z poniższych stwierdzeń klienta automatycznie zainicjuje \"zamknij proces pętli\"?", "\"Nasza współpraca nie układa się dobrze chciałbym, żebyś usunął mnie z tej listy opinii – i tak nie sprostasz moim oczekiwaniom\"."],
+      [102, 26, "Są one częścią 10 przykazań dotyczących przekazywania skutecznych wiadomości, z wyjątkiem", "Mówienie nie na temat"],
+      [102, 27, "Jak możesz asertywnie powiedzieć \"NIE\"?", "Zacznij od empatii, zaproponuj alternatywy, przekaż swoją odmowę, dokładnie wyjaśnij rzeczy"],
+      [102, 28, "Jak byś zareagował, gdyby klient powiedział: \"Kto zapłaci mój rachunek za prąd, jeśli dodamy kolejną lodówkę\"?", "Rachunek za prąd za dodatkową lodówkę nie jest wydatkiem, a raczej inwestycją, która przyniesie Ci dodatkowy zysk w porównaniu z obecną sytuacją."],
+      [102, 29, "Musimy zrozumieć, jak połączyć to, co sprzedajemy, z", "Potrzebą klienta"],
+      [102, 30, "Jaki procent pierwszego wrażenia podczas komunikacji zależy od komunikacji niewerbalnej (mowa ciała i ton głosu) w porównaniu do słów, których używamy?", "Słowa – 10% | Ton głosu – 40% | Mowa ciała – 50%"],
+      [102, 31, "Aktywacje E2E to:", "Wszystkie powyższe", ["Aktywacje E2E mogą być opcjonalne lub obowiązkowe", "Aktywacje E2E to działania ad hoc sugerowane dla wybranych grup docelowych", "Aktywacje E2E to nie to samo, co Recommended Activity"]],
+      [102, 32, "Czy działanie zgodnie z recommended activity jest obowiązkowe?", "Tak, zawsze muszę albo ukończyć aktywność, albo ją anulować"],
+      [102, 33, "Mikrosegmentacja to:", "Mikrosegmenty są komplementarne z obecną segmentacją opartą na CCAF. Klienci prowadzący podobną działalność handlową są pogrupowani w mikrosegmenty"],
+      [102, 34, "Źródłami sugestii dotyczących sugerowanych zamówień są:", "Koncentracja i strategiczne SKU"],
+      [102, 35, "Widok 360 stopni naszych klientów jest tworzony łączący:", "Dane wewnętrzne i zewnętrzne"],
+      [102, 36, "Jaka jest wizja rozwiązań DIAI?", "Zwiększ wpływ dzięki wszechobecnej sztucznej inteligencji, która jest bardziej zintegrowana z operacjami biznesowymi, skalowalna w różnych produktach, stanowi przewagę konkurencyjną oraz jest odpowiedzialna pod względem projektowania i użytkowania."],
+      [102, 37, "Jakie korzyści odniosłem korzystając z segmented execution?", "Wszystkie powyższe", ["Sugestie i rekomendacje są zgodne z priorytetami komercyjnymi oraz moimi programami premiowymi i motywacyjnymi", "Mam możliwość zarekomendowania optymalnego asortymentu i ilości na zamówienie", "Posiadam możliwość osiągnięcia optymalnej realizacji w punkcie sprzedaży"]],
+      [102, 38, "Czy mogę korzystać z segmented execution przed i w trakcie wizyty u klienta?", "Tak, mogę skorzystać z segmented execution, aby przygotować się do wizyty, jak również w jej trakcie"],
+      [102, 39, "Co oznacza LACE Model:( Listen Actively, Acknowledge , Clarify understanding, Explain)", "Słuchaj aktywnie, Okaż zrozumienie, potwierdź zrozumienie , wyjaśnij"],
+      [102, 40, "Kiedy zarządzasz skargą...", "... Nigdy nie obiecuj niczego, czego nie możesz spełnić"],
+      [102, 41, "Twoim celem jest rozwijanie efektywnych relacji z klientami. Na czym polega WSPÓŁPRACA z klientem?", "Tworzenie wartościowych propozycji biznesowych w oparciu o strategię CCH i potrzeby klientów; dostosowanie zainteresowanych stron do planu działania; Działaj skutecznie, aby przynieść rezultaty"],
+      [102, 42, "Reklamacje powinny być postrzegane jako?", "Możliwości dowiedzenia się, czego tak naprawdę potrzebuje klient"],
+      [102, 43, "Które z poniższych elementów nie jest krytyczne dla budowania długotrwałych, produktywnych relacji z klientem?", "Zawsze wymieniaj nasz sprzęt na najnowsze modele"],
+      [102, 44, "Która z nich nie jest częścią 7 głównych umiejętności słuchania?", "Okazuj współczucie"],
+      [102, 45, "Dlaczego aktywne słuchanie jest ważne?", "Wszystkie odpowiedzi są poprawne", ["Buduje lepsze relacje", "Lepsze zrozumienie potrzeb klientów", "Osiągasz lepsze/wyższe wyniki"]],
+      [102, 46, "Co to jest aktywne słuchanie?", "Aktywne słuchanie to zdolność do całkowitego skupienia się na mówcy, zrozumienia jego przekazu, zrozumienia informacji i przemyślanego reagowania, a następnie przypomnienia sobie określonych szczegółów bez konieczności powtarzania informacji."],
+      [102, 47, "Jakie są główne sposoby słuchania?", "Aktywne słuchanie i pasywne słuchanie"],
+      [102, 48, "Jakie są formy komunikacji?", "Mówienie, słuchanie, czytanie i pisanie"],
+      [102, 49, "Jaka jest kluczowa szansa na rozwój w branży HoReCa?", "Zachęć więcej konsumentów do zamówienia przynajmniej jednego napoju."],
+      [102, 50, "\"Dźwignie aktywacji\" są częścią naszej strategii aktywacji marketingowej 24/7. Które z poniższych ich dotyczą?", "Adekwatność kanału, Plan dla klienta, Plan konsumencki"],
+      [102, 51, "Które to \"strefa impulsowa\"?", "Obszary punktu sprzedaży, w których, na podstawie przepływu ruchu kupującego/konsumenta, kupujący/konsument decyduje się na zakup/konsumpcję bez planu zakupów"],
+      [102, 52, "Co stoi za PITA?", "Ludzie, Inwestycje, Transakcje, Uzgodnienia"],
+      [102, 53, "Jeśli lokal ma 3 główne okazje o dużym natężeniu ruchu, którą z nich wybrałbyś do aktywacji?", "Wszystkie z nich", ["Śniadanie", "Obiad", "kolacja"]],
+      [102, 54, "W jaki sposób identyfikujemy wszystkie okazje w placówce?", "Zadawanie pracownikom otwartych pytań i odwiedzanie punktu sprzedaży w różnych godzinach w ciągu dnia."],
+      [102, 55, "Która z poniższych okazji do picia alkoholu będzie najbardziej popularna w ciągu najbliższych kilku lat?", "Ciesz się z jedzeniem"],
+      [102, 56, "Czynnikami napędzającymi sprzedaż w biznesie HORECA są:", "Dystrybucja, Widoczność, Promocja, Aktywna sprzedaż, Perfect Serve"],
+      [102, 57, "Które z poniższych stwierdzeń na temat okazji do picia w HoReCa nie jest poprawne?", "52% konsumentów kupiło napoje alkoholowe i bezalkoholowe w restauracjach."],
+      [102, 58, "Dlaczego potrzebna jest segmentacja HORECA?", "Wszystkie poprzednie odpowiedzi są poprawne", ["Aby zmaksymalizować efektywność handlową", "Być we właściwym miejscu, z właściwą marką i właściwą aktywacją", "Wykorzystanie synergi portfela różnych kategorii, aby wygrać w punkcie sprzedaży"]],
+      [102, 59, "Które ze stwierdzeń o \"Ciesz się jedzeniem\" nie jest poprawne?", "Herbata RTD jest uważana za odpowiednią dla każdego rodzaju żywności."],
+      [102, 60, "Które z poniższych zjawisk nie prowadzi do wzrostu czestotliwości zakupu?", "Dedykowany zespół marketingu promuje punkt sprzedaży"],
+      [102, 61, "Które z poniższych działań nie zadziałają w naszym przypadku, jeśli zależy nam na zwiększeniu naszego zysku?", "Wymień wszystkie lodówki na fabrycznie nowe."],
+      [102, 62, "Co oznacza RGM?", "Zarządzanie wzrostem przychodów"],
+      [102, 63, "Jakie są 3 główne dźwignie zwiększające przychody?", "Cena, ilość, mix"],
+      [102, 64, "Które z poniższych działań będzie miało najbardziej pozytywny wpływ na naszą strategię RGM?", "Umieszczenie opakowań single serve w lodówce"],
+      [102, 65, "Co mierzy ROI (zwrot z inwestycji)?", "Zysk lub strata wygenerowana z inwestycji we wszystkich kanałach w stosunku do zainwestowanej kwoty pieniędzy."],
+      [102, 66, "Które z poniższych stwierdzeń jest niepoprawne przy definiowaniu RGM?", "RGM to strategia wysokiego poziomu, która nie wpływa na sprzedaż w terenie"],
+      [102, 67, "ePICOS: Co oznacza skrót ABCDE?", "Assortment, Beverages, Combo, Data, Experiential"],
+      [102, 68, "Jaka jest rola Business Developera w odniesieniu do FSA?", "Wszystkie powyższe", ["Dowiedz się, czy twoi klienci sprzedają za pośrednictwem FSA", "Wyjaśnij, jak ważne są prawidłowe obrazy w menu online i pokaż klientom, gdzie je zdobyć", "Wyjaśnij znaczenie combo dla sprzedaży FSA i przypomnij klientom, aby sprzedawali to samo portfolio offline i online"]],
+      [102, 69, "Skąd BD wie, czy jego klienci sprzedają na FSA?", "Wszystkie powyższe", ["Zapytaj klienta i poszukaj naklejek na drzwiach punktu sprzedaży", "Poszukaj recommended activities dotyczących FSA w swoim SFA", "Zapytaj zespół eRetail & FSA"]],
+      [102, 70, "W jaki sposób klienci mogą realizować dostawy jedzenia?", "Wszystkie powyższe", ["Klienci mogą sprzedawać za pośrednictwem FSA i dostarczać je samodzielnie. FSA otrzymują 10-15% prowizji od zamówienia", "Klienci przygotowują jedzenie, ale sprzedają i realizują dostawę za pośrednictwem FSA. FSA otrzymują 25-30% prowizji od zamówienia", "Klienci mieszają: Niektóre zamówienia dostarczają sami, inne są dostarczane za pośrednictwem partnera FSA"]],
+      [102, 71, "Które z poniższych jest korzyścią dla klientów wynikającą z utrzymania ich menu online?", "Wszystkie powyższe", ["Wzrost średniej wartości na zamówienie", "Wzrost liczby transakcji z napojami NARTD", "Wzrost zadowolenia konsumentów"]],
+      [102, 72, "Jaki jest całkowity wpływ poprawnych zdjęć i opisów, menu combo i asortymentu na sprzedaż FSA?", "Zdjęcia i opisy, zestawy menu i asortymenty mogą zwiększyć sprzedaż nawet o 79%"],
+      [102, 73, "Jaki jest wpływ prawidłowych zdjęć na sprzedaż FSA?", "Prawidłowe zdjęcia produktów mogą prowadzić do 25% większej sprzedaży"],
+      [102, 74, "Jaki jest wpływ zestawów combo na sprzedaż FSA?", "Combo mogą prowadzić do 36% większej sprzedaży"],
+      [102, 75, "Kto może być zarejestrowany w Customer Portal?", "Tylko obecni klienci CCHBC"],
+      [102, 76, "Która z poniższych odpowiedzi nie jest funkcjonalnością portalu klienta?", "Automatyczne zamawianie na podstawie dostępności produktów"],
+      [102, 77, "Jaka jest rola Business Developera w odniesieniu do Portalu Klienta?", "Wszystkie odpowiedzi są poprawne", ["Wyjaśnij korzyści płynące z portalu klienta dla swoich klientów i pomóż im rozpocząć pracę", "Regularnie zachęcaj klientów do korzystania z Portalu Klienta", "Regularnie wyjaśniaj klientom nowe funkcjonalności"]],
+      [102, 78, "Portal Klienta wspiera BD w następujących celach:", "Wszystkie odpowiedzi są poprawne", ["Poświęca mniej czasu na kwestie związane z fakturami", "Poświęca mniej czasu na prośby związane z lodówkami", "Poświęca więcej czasu na sprzedaż szerszego portfolio"]],
+      [102, 79, "Jakie korzyści czerpią klienci z portalu klienta?", "Wszystkie odpowiedzi są poprawne", ["Dostęp 24/7 do naszego portfolio i wielu usług, w tym rabaty", "Śledzenie zamówień i aktualizacje dostaw w czasie rzeczywistym", "Dostępne ze wszystkich urządzeń"]],
+      [102, 80, "Jakie jest 5 kroków lejka sprzedażowego?", "Wzmocnienie kluczowych korzyści, Identyfikacja i podsumowanie możliwości, Przedstaw BIG IDEA, Wyjaśnij, jak to działa, Zamknij"],
+      [102, 81, "BIG IDEA musi być:", "Jasna, zwięzła, przekonująca"],
+      [102, 82, "Czym różni się sprzedaż od negocjacji?", "Wszystkie z powyższych.", ["Sprzedaż jest tańsza, pierwsza/najlepsza opcja.", "Sprzedaż napędza wartość, negocjacje obniżają wartość.", "Im lepiej sprzedajesz, tym mniej będziesz negocjować."]],
+      [102, 83, "Co to jest cel SMART?", "sprzedaż, mierzalna, osiągalna, istotna, czasowa"],
+      [102, 84, "Jak rozpoznać, że klient jest zainteresowany naszą propozycją i czas na sfinalizowanie transakcji?", "Klient zadaje konkretne pytania dotyczące produktu i jego ceny."],
+      [102, 85, "Rozmawiając o potrzebach klienta powinniśmy:", "Zadawać pytania otwarte, które pomogą zrozumieć główne priorytety i wyzwania klienta."],
+      [102, 86, "Jaka jest zniżka, jeśli dostarczysz klientowi TPM 7+1?", "12.50%"],
+      [102, 87, "Dlaczego ważne jest, aby podkreślać korzyści płynące z naszej oferty dla klienta?", "Aby uniknąć pytań o cenę produktu."],
+      [102, 88, "Jak obliczamy % marży?", "Zysk brutto/cena sprzedaży * 100"],
+      [102, 89, "Jeśli cena zakupu wynosi 2 €, a cena sprzedaży wynosi 3 €, a Ty oferujesz TPM 9+1, jaka powinna być nowa cena sprzedaży, aby utrzymać ten sam procent marży?", "2.70 €"],
+      [102, 90, "Która z poniższych cech jest naszą główną przewagą w HoReCA?", "Sprzedaż 24/7 z szeroką gamą asortymentu RGB."],
+      [102, 91, "Koszt jednostkowy netto Coca-Coli 0,5l wynosi 2,14, a cena detaliczna na półce sklepowej to 3,29. Jaka jest marża klienta? (bez VAT)", "34.95%"],
+      [102, 92, "Nie reklamujemy naszych produktów osobom poniżej jakiego wieku?", "13 lat"],
+      [102, 93, "Jaki jest nasz główny cel w zakresie zrównoważonych opakowań?", "Naszym celem jest tworzenie opakowań do naszych napojów, które nadadzą się do recyklingu lub ponownego wykorzystania, tak aby można je było zebrać i przetworzyć na nowe opakowania z recyklingu."],
+      [102, 94, "W jaki sposób wspieramy nasze zaangażowanie w kwestię odżywiania?", "Wszystko powyższe", ["Oferujemy mniej cukru i większy wybór w naszym portfolio oraz promujemy produkty o niskiej zawartości cukru i bez cukru, aby zachęcić więcej osób do wyboru tych produktów.", "Udoskonalamy nasze receptury i rozmiary opakowań, aby sprostać zmieniającym się preferencjom konsumentów. Nie prowadzimy działań marketingowych skierowanych do dzieci, nie oferujemy napojów bezalkoholowych w szkołach podstawowych.", "Mamy przejrzyste informacje żywieniowe na temat naszych napojów."]],
+      [102, 95, "Aby umożliwić konsumentom podejmowanie świadomych wyborów, jasno określiliśmy...", "łatwe do znalezienia informacje o wartościach odżywczych produktu na etykiecie"],
+      [102, 96, "Jaki rodzaj opakowania na napoje ma najniższą emisję dwutlenku węgla", "Butelka PET niepochodząca z recyklingu"],
+      [102, 97, "Jakie kluczowe obszary obejmuje nasza strategia zrównoważonego rozwoju w CCH?", "Wszystko powyższe", ["klimat, opakowania, woda", "rolnictwo, żywienie", "ludzie i społeczności, różnorodność biologiczna"]],
+      [102, 98, "Wszystkie poniższe elementy są głównymi czynnikami przyczyniającymi się do naszej odporności, oprócz...", "Środowisko"],
+      [102, 99, "Która z poniższych odpowiedzi NIE jest sposobem na zwiększenie odporności na innych?", "Nigdy nie udzielaj regularnej pozytywnej informacji zwrotnej, aby zbudować pewność siebie."],
+      [102, 100, "Jak reagujemy, gdy znajdujemy się w stresującej sytuacji?", "Wszystkie powyższe", ["Możemy walczyć – reagować na to, co się dzieje, przyjmując postawę defensywną i złość, a w niektórych przypadkach nawet agresywność.", "Potrafimy latać – stres sprawia, że mamy ochotę uciec i porzucić sytuację, sprawia, że rezygnujemy i poddajemy się", "Możemy zamarznąć – możemy czuć się zagubieni i nie wiedzieć, co robić"]],
+      [102, 101, "Co to jest odporność?", "Zdolność do szybkiego przezwyciężenia kryzysu lub wyzwania i powrotu do zdrowia po nim"],
+      [102, 102, "Czym jest stres?", "Reakcja na sytuację, którą dana osoba postrzega jako przytłaczającą, ponieważ uważa, że nie jest w stanie sprostać jej wymaganiom."]
+    ];
+
+    const norm = s => s.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const qEl = document.getElementById("q");
+    const listEl = document.getElementById("list");
+    const countEl = document.getElementById("count");
+    const clearEl = document.getElementById("clear");
+    let activeSet = "all";
+
+    const index = DATA.map(item => ({
+      set: item[0],
+      num: item[1],
+      q: item[2],
+      a: item[3],
+      subs: item[4] || null,
+      hay: norm(`#${item[1]} ${item[1]}/${item[0]} ${item[2]} ${item[3]} ${(item[4] || []).join(" ")}`)
+    }));
+
+    function render() {
+      const raw = qEl.value.trim();
+      clearEl.style.display = raw ? "flex" : "none";
+      const terms = norm(raw).split(/\s+/).filter(Boolean);
+
+      const filtered = index.filter(item => {
+        if (activeSet !== "all" && String(item.set) !== activeSet) return false;
+        return terms.every(t => item.hay.includes(t));
+      });
+
+      countEl.textContent = `${filtered.length} z ${index.length} pytań`;
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty">Brak wyników dla podanego zapytania. Spróbuj wpisać inne słowo kluczowe.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => `
+        <article class="card">
+          <div class="meta">Zestaw ${item.set} • Pytanie ${item.num} z ${item.set}</div>
+          <div class="q">${esc(item.q)}</div>
+          <div class="ans">
+            <span class="dot"></span>
+            <span>${esc(item.a)}</span>
+          </div>
+          ${item.subs ? `<ul class="subs">${item.subs.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+        </article>
+      `).join("");
+    }
+
+    qEl.addEventListener("input", render);
+    clearEl.addEventListener("click", () => { qEl.value = ""; qEl.focus(); render(); });
+    document.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeSet = btn.dataset.set;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
